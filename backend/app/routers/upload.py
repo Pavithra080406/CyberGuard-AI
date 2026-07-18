@@ -3,6 +3,8 @@ from app.database.connection import db
 from fastapi import APIRouter, UploadFile, File
 import os
 import shutil
+from fastapi import Depends
+from app.utils.auth import get_current_user
 
 
 router = APIRouter(
@@ -17,7 +19,8 @@ ALLOWED_EXTENSIONS = [".log", ".txt", ".csv", ".json"]
 
 
 @router.post("/log")
-async def upload_log(file: UploadFile = File(...)):
+async def upload_log(file: UploadFile = File(...),
+    current_user=Depends(get_current_user)):
 
     extension = os.path.splitext(file.filename)[1].lower()
 
@@ -36,7 +39,8 @@ async def upload_log(file: UploadFile = File(...)):
         "filepath": file_path,
         "filetype": extension,
         "filesize": file_size,
-        "uploaded_at": datetime.utcnow()
+        "uploaded_at": datetime.utcnow(),
+        "uploaded_by": current_user["email"]
     }
 
     result = logs.insert_one(log_data)
